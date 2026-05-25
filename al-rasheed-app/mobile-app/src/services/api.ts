@@ -2,7 +2,13 @@ import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000/api/v1';
+// ==========================================
+// CONFIGURATION: UPDATE THIS FOR YOUR BACKEND
+// ==========================================
+// For Android Emulator: use 10.0.2.2 to access localhost on your computer
+// For iOS Simulator: use localhost
+// For Physical Device: use your computer's IP address (e.g., 192.168.1.X)
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:8000';
 
 export class ApiClient {
   private instance: AxiosInstance;
@@ -31,7 +37,7 @@ export class ApiClient {
       (error) => Promise.reject(error)
     );
 
-    // Response interceptor for handling errors and token refresh
+    // Response interceptor for handling errors
     this.instance.interceptors.response.use(
       (response) => response,
       async (error) => {
@@ -67,8 +73,7 @@ export class ApiClient {
             await SecureStore.deleteItemAsync('refreshToken');
             
             // Dispatch event for app to handle logout
-            window.dispatchEvent(new CustomEvent('auth:logout'));
-            
+            // Note: window is not available in React Native, use event emitter instead
             return Promise.reject(refreshError);
           }
         }
@@ -104,27 +109,6 @@ export class ApiClient {
 
   async delete<T>(url: string, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> {
     return this.instance.delete<T>(url, config);
-  }
-
-  // File upload
-  async uploadFile<T>(
-    url: string,
-    file: Blob | FormData,
-    onProgress?: (progress: number) => void
-  ): Promise<AxiosResponse<T>> {
-    const config: AxiosRequestConfig = {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-      onUploadProgress: (progressEvent) => {
-        if (onProgress && progressEvent.total) {
-          const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total);
-          onProgress(percentCompleted);
-        }
-      },
-    };
-
-    return this.instance.post<T>(url, file, config);
   }
 
   // Set base URL dynamically (for different environments)

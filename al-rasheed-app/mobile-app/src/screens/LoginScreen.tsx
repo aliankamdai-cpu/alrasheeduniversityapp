@@ -5,148 +5,117 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  Image,
-  ActivityIndicator,
   Alert,
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Image,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { Colors } from '../constants/colors';
-import { Styles } from '../constants/styles';
 import { authService } from '../services/authService';
+import { colors } from '../constants/colors';
 
-export default function LoginScreen({ navigation }: any) {
-  const [email, setEmail] = useState('');
+interface LoginScreenProps {
+  navigation: any;
+}
+
+export default function LoginScreen({ navigation }: LoginScreenProps) {
+  const [universityId, setUniversityId] = useState('');
   const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleLogin = async () => {
-    if (!email || !password) {
-      Alert.alert('Error', 'Please enter both email and password');
+    if (!universityId || !password) {
+      Alert.alert('Error', 'Please enter both University ID and password');
       return;
     }
 
-    setLoading(true);
-    try {
-      // Simulate API call - replace with actual authService.login
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      // Mock success for demo
-      Alert.alert(
-        'Login Successful',
-        'Welcome to Al Rasheed University',
-        [{ text: 'OK', onPress: () => navigation.replace('MainTabs') }]
-      );
-    } catch (error) {
-      Alert.alert('Login Failed', 'Invalid credentials. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
+    setIsLoading(true);
 
-  const handleBiometricLogin = () => {
-    // Placeholder for FaceID/TouchID
-    Alert.alert('Biometric Auth', 'Scanning fingerprint...');
-    setTimeout(() => navigation.replace('MainTabs'), 1000);
+    try {
+      await authService.login({
+        university_id_or_email: universityId,
+        password: password,
+      });
+
+      // Navigate to main app on successful login
+      navigation.replace('Main');
+    } catch (error: any) {
+      Alert.alert(
+        'Login Failed',
+        error.response?.data?.message || 'Invalid credentials. Please try again.'
+      );
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* University Logo & Branding */}
         <View style={styles.header}>
           <View style={styles.logoContainer}>
-            <Ionicons name="school" size={80} color={Colors.primary} />
+            {/* Replace with actual university logo */}
+            <View style={styles.logoPlaceholder}>
+              <Text style={styles.logoText}>ARU</Text>
+            </View>
           </View>
-          <Text style={styles.universityName}>
-            Al Rasheed International{'\n'}Private University
-          </Text>
-          <Text style={styles.subtitle}>
-            Science & Technology
-          </Text>
+          <Text style={styles.title}>Al Rasheed University</Text>
+          <Text style={styles.subtitle}>Student Portal</Text>
         </View>
 
         {/* Login Form */}
-        <View style={styles.formContainer}>
-          <Text style={styles.label}>University Email</Text>
-          <View style={styles.inputWrapper}>
-            <Ionicons name="mail-outline" size={20} color={Colors.textSecondary} />
-            <TextInput
-              style={styles.input}
-              placeholder="student@alrasheed.edu"
-              placeholderTextColor={Colors.textSecondary}
-              value={email}
-              onChangeText={setEmail}
-              autoCapitalize="none"
-              keyboardType="email-address"
-            />
-          </View>
+        <View style={styles.form}>
+          <Text style={styles.label}>University ID or Email</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="e.g., 2024001 or student@aru.edu"
+            placeholderTextColor={colors.textSecondary}
+            value={universityId}
+            onChangeText={setUniversityId}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="email-address"
+          />
 
-          <Text style={[styles.label, styles.labelMargin]}>Password</Text>
-          <View style={styles.inputWrapper}>
-            <Ionicons name="lock-closed-outline" size={20} color={Colors.textSecondary} />
-            <TextInput
-              style={styles.input}
-              placeholder="••••••••"
-              placeholderTextColor={Colors.textSecondary}
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry={!showPassword}
-            />
-            <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-              <Ionicons
-                name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                size={20}
-                color={Colors.textSecondary}
-              />
-            </TouchableOpacity>
-          </View>
-
-          <TouchableOpacity style={styles.forgotPassword}>
-            <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
-          </TouchableOpacity>
+          <Text style={styles.label}>Password</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Enter your password"
+            placeholderTextColor={colors.textSecondary}
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+          />
 
           <TouchableOpacity
-            style={[styles.button, loading && styles.buttonDisabled]}
+            style={[styles.button, isLoading && styles.buttonDisabled]}
             onPress={handleLogin}
-            disabled={loading}
+            disabled={isLoading}
           >
-            {loading ? (
-              <ActivityIndicator color="#FFFFFF" />
+            {isLoading ? (
+              <ActivityIndicator color={colors.white} />
             ) : (
               <Text style={styles.buttonText}>Sign In</Text>
             )}
           </TouchableOpacity>
 
-          {/* Biometric Login */}
-          <TouchableOpacity style={styles.biometricButton} onPress={handleBiometricLogin}>
-            <Ionicons name="finger-print-outline" size={24} color={Colors.primary} />
-            <Text style={styles.biometricText}>Use Biometric</Text>
-          </TouchableOpacity>
-
-          <View style={styles.divider}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>OR</Text>
-            <View style={styles.dividerLine} />
-          </View>
-
-          <TouchableOpacity style={styles.ssoButton}>
-            <Text style={styles.ssoButtonText}>Sign in with University SSO</Text>
+          <TouchableOpacity style={styles.forgotPassword}>
+            <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
           </TouchableOpacity>
         </View>
+
+        {/* Footer */}
+        <View style={styles.footer}>
+          <Text style={styles.footerText}>
+            Need help? Contact IT Support
+          </Text>
+        </View>
       </ScrollView>
-      
-      {/* Footer */}
-      <View style={styles.footer}>
-        <Text style={styles.footerText}>© 2024 Al Rasheed University</Text>
-        <Text style={styles.footerSubtext}>v1.0.0</Text>
-      </View>
     </KeyboardAvoidingView>
   );
 }
@@ -154,7 +123,7 @@ export default function LoginScreen({ navigation }: any) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: colors.background,
   },
   scrollContent: {
     flexGrow: 1,
@@ -166,145 +135,96 @@ const styles = StyleSheet.create({
     marginBottom: 40,
   },
   logoContainer: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: '#E0E7FF',
+    marginBottom: 16,
+  },
+  logoPlaceholder: {
+    width: 100,
+    height: 100,
+    borderRadius: 20,
+    backgroundColor: colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 20,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 5,
   },
-  universityName: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: Colors.primary,
+  logoText: {
+    fontSize: 32,
+    fontWeight: 'bold',
+    color: colors.white,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: colors.primary,
     textAlign: 'center',
-    lineHeight: 28,
+    marginBottom: 4,
   },
   subtitle: {
     fontSize: 16,
-    color: Colors.secondary,
-    marginTop: 4,
-    fontWeight: '500',
+    color: colors.textSecondary,
+    textAlign: 'center',
   },
-  formContainer: {
-    backgroundColor: Colors.white,
-    borderRadius: 16,
-    padding: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 5,
+  form: {
+    width: '100%',
   },
   label: {
     fontSize: 14,
     fontWeight: '600',
-    color: Colors.textPrimary,
+    color: colors.textPrimary,
     marginBottom: 8,
-  },
-  labelMargin: {
     marginTop: 16,
   },
-  inputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    backgroundColor: Colors.background,
-  },
   input: {
-    flex: 1,
-    height: 50,
+    backgroundColor: colors.white,
+    borderRadius: 12,
+    padding: 16,
     fontSize: 16,
-    color: Colors.textPrimary,
-    marginLeft: 12,
-  },
-  forgotPassword: {
-    alignSelf: 'flex-end',
-    marginTop: 12,
-  },
-  forgotPasswordText: {
-    color: Colors.secondary,
-    fontSize: 14,
-    fontWeight: '500',
+    color: colors.textPrimary,
+    borderWidth: 1,
+    borderColor: colors.border,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
   },
   button: {
-    backgroundColor: Colors.primary,
-    height: 54,
+    backgroundColor: colors.primary,
     borderRadius: 12,
-    justifyContent: 'center',
+    padding: 16,
     alignItems: 'center',
     marginTop: 24,
-    shadowColor: Colors.primary,
+    shadowColor: colors.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
-    elevation: 4,
+    elevation: 5,
   },
   buttonDisabled: {
     opacity: 0.7,
   },
   buttonText: {
-    color: Colors.white,
+    color: colors.white,
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '600',
   },
-  biometricButton: {
-    flexDirection: 'row',
-    justifyContent: 'center',
+  forgotPassword: {
     alignItems: 'center',
     marginTop: 16,
-    padding: 12,
   },
-  biometricText: {
-    color: Colors.primary,
+  forgotPasswordText: {
+    color: colors.secondary,
     fontSize: 14,
-    fontWeight: '600',
-    marginLeft: 8,
-  },
-  divider: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginVertical: 24,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: Colors.border,
-  },
-  dividerText: {
-    marginHorizontal: 16,
-    color: Colors.textSecondary,
-    fontSize: 12,
-  },
-  ssoButton: {
-    backgroundColor: Colors.background,
-    height: 50,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  ssoButtonText: {
-    color: Colors.textPrimary,
-    fontSize: 15,
-    fontWeight: '600',
   },
   footer: {
-    padding: 20,
+    marginTop: 32,
     alignItems: 'center',
   },
   footerText: {
-    color: Colors.textSecondary,
-    fontSize: 12,
-  },
-  footerSubtext: {
-    color: Colors.textSecondary,
-    fontSize: 10,
-    marginTop: 4,
+    color: colors.textSecondary,
+    fontSize: 14,
   },
 });
