@@ -1,363 +1,312 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
-  ScrollView,
   StyleSheet,
-  TouchableOpacity,
+  ScrollView,
   RefreshControl,
+  TouchableOpacity,
+  ActivityIndicator,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import { useTheme } from '../../hooks/useTheme';
-import Card from '../../components/Card';
-import Button from '../../components/Button';
 import { colors } from '../../constants/colors';
+import { announcementService, Announcement } from '../../services/announcementService';
+import { courseService, Course } from '../../services/courseService';
+import { authService } from '../../services/authService';
 
-interface Announcement {
-  id: string;
-  title: string;
-  message: string;
-  category: 'urgent' | 'course' | 'campus';
-  timestamp: Date;
-  isRead: boolean;
-}
+export default function DashboardScreen({ navigation }: any) {
+  const [refreshing, setRefreshing] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [myCourses, setMyCourses] = useState<Course[]>([]);
+  const [user, setUser] = useState<any>(null);
 
-interface Course {
-  id: string;
-  code: string;
-  name: string;
-  time: string;
-  location: string;
-  instructor: string;
-}
+  useEffect(() => {
+    loadDashboardData();
+  }, []);
 
-const DashboardScreen: React.FC = () => {
-  const theme = useTheme();
-  const [refreshing, setRefreshing] = React.useState(false);
+  const loadDashboardData = async () => {
+    try {
+      setLoading(true);
+      
+      // Load user profile
+      const userProfile = await authService.getProfile();
+      setUser(userProfile);
 
-  // Mock data - replace with API calls
-  const upcomingClasses: Course[] = [
-    {
-      id: '1',
-      code: 'CS301',
-      name: 'Data Structures',
-      time: '10:00 AM - 11:30 AM',
-      location: 'Building A, Room 204',
-      instructor: 'Dr. Ahmed Hassan',
-    },
-    {
-      id: '2',
-      code: 'MATH205',
-      name: 'Linear Algebra',
-      time: '01:00 PM - 02:30 PM',
-      location: 'Building B, Room 101',
-      instructor: 'Prof. Sarah Mahmoud',
-    },
-  ];
+      // Load announcements
+      const announcementsData = await announcementService.getAnnouncements({ limit: 5 });
+      setAnnouncements(announcementsData.data);
 
-  const announcements: Announcement[] = [
-    {
-      id: '1',
-      title: 'Urgent: Campus Closure',
-      message: 'University will be closed tomorrow due to weather conditions.',
-      category: 'urgent',
-      timestamp: new Date(),
-      isRead: false,
-    },
-    {
-      id: '2',
-      title: 'New Assignment Posted',
-      message: 'Assignment 3 for Data Structures has been published.',
-      category: 'course',
-      timestamp: new Date(),
-      isRead: false,
-    },
-    {
-      id: '3',
-      title: 'Career Fair Next Week',
-      message: 'Join us for the annual career fair with 50+ companies.',
-      category: 'campus',
-      timestamp: new Date(),
-      isRead: true,
-    },
-  ];
-
-  const quickActions = [
-    { icon: 'calendar', label: 'Schedule', screen: 'Courses' },
-    { icon: 'book-open', label: 'Courses', screen: 'Courses' },
-    { icon: 'clipboard-check', label: 'Attendance', screen: 'Attendance' },
-    { icon: 'file-document', label: 'Grades', screen: 'Grades' },
-    { icon: 'library', label: 'Library', screen: 'Library' },
-    { icon: 'wallet', label: 'Finance', screen: 'Finance' },
-  ];
-
-  const onRefresh = async () => {
-    setRefreshing(true);
-    // Add API calls here to refresh data
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    setRefreshing(false);
-  };
-
-  const getAnnouncementColor = (category: string) => {
-    switch (category) {
-      case 'urgent':
-        return { bg: '#FED7AA', border: '#FDB4A2', text: '#9A3412' };
-      case 'course':
-        return { bg: '#DBEAFE', border: '#3B82F6', text: '#1E40AF' };
-      case 'campus':
-        return { bg: '#D1FAE5', border: '#10B981', text: '#065F46' };
-      default:
-        return { bg: '#F1F5F9', border: '#94A3B8', text: '#1E293B' };
+      // Load my courses
+      const coursesData = await courseService.getMyCourses();
+      setMyCourses(coursesData);
+    } catch (error) {
+      console.error('Error loading dashboard:', error);
+    } finally {
+      setLoading(false);
     }
   };
 
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await loadDashboardData();
+    setRefreshing(false);
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={styles.loadingText}>Loading...</Text>
+      </View>
+    );
+  }
+
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+    <ScrollView
+      style={styles.container}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />
+      }
+    >
       {/* Header */}
-      <View style={[styles.header, { backgroundColor: colors.primary }]}>
-        <View style={styles.headerContent}>
-          <View>
-            <Text style={styles.greetingText}>Welcome back,</Text>
-            <Text style={styles.userNameText}>Ahmed Mohamed</Text>
-            <Text style={styles.programText}>Computer Science - Year 3</Text>
+      <View style={styles.header}>
+        <View>
+          <Text style={styles.greeting}>Welcome back,</Text>
+          <Text style={styles.userName}>{user?.first_name || 'Student'}</Text>
+        </View>
+        <TouchableOpacity style={styles.profileButton} onPress={() => navigation.navigate('Profile')}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>
+              {user?.first_name?.[0] || 'S'}{user?.last_name?.[0] || ''}
+            </Text>
           </View>
-          <TouchableOpacity style={styles.profileButton}>
-            <Icon name="account-circle" size={40} color={colors.white} />
-          </TouchableOpacity>
+        </TouchableOpacity>
+      </View>
+
+      {/* Quick Stats */}
+      <View style={styles.statsContainer}>
+        <View style={styles.statCard}>
+          <Text style={styles.statValue}>{myCourses.length}</Text>
+          <Text style={styles.statLabel}>Courses</Text>
+        </View>
+        <View style={[styles.statCard, styles.statCardAccent]}>
+          <Text style={styles.statValue}>
+            {announcements.filter(a => !a.is_read).length}
+          </Text>
+          <Text style={styles.statLabel}>Unread</Text>
+        </View>
+        <View style={styles.statCard}>
+          <Text style={styles.statValue}>3.75</Text>
+          <Text style={styles.statLabel}>GPA</Text>
         </View>
       </View>
 
-      <ScrollView
-        style={styles.scrollView}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-        }
-      >
-        {/* Quick Stats */}
-        <View style={styles.statsRow}>
-          <Card style={styles.statCard}>
-            <Icon name="clock-outline" size={24} color={colors.secondary} />
-            <Text style={styles.statValue}>3</Text>
-            <Text style={styles.statLabel}>Classes Today</Text>
-          </Card>
-          <Card style={styles.statCard}>
-            <Icon name="check-circle-outline" size={24} color={colors.success} />
-            <Text style={styles.statValue}>92%</Text>
-            <Text style={styles.statLabel}>Attendance</Text>
-          </Card>
-          <Card style={styles.statCard}>
-            <Icon name="star-outline" size={24} color={colors.warning} />
-            <Text style={styles.statValue}>3.75</Text>
-            <Text style={styles.statLabel}>GPA</Text>
-          </Card>
-        </View>
-
-        {/* Quick Actions */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: theme.text }]}>Quick Actions</Text>
-          <View style={styles.quickActionsGrid}>
-            {quickActions.map((action, index) => (
-              <TouchableOpacity key={index} style={styles.quickActionButton}>
-                <View style={[styles.quickActionIcon, { backgroundColor: colors.lightBlue }]}>
-                  <Icon name={action.icon} size={24} color={colors.primary} />
-                </View>
-                <Text style={[styles.quickActionLabel, { color: theme.text }]}>
-                  {action.label}
-                </Text>
-              </TouchableOpacity>
-            ))}
+      {/* Quick Actions */}
+      <Text style={styles.sectionTitle}>Quick Actions</Text>
+      <View style={styles.quickActions}>
+        <TouchableOpacity
+          style={styles.actionButton}
+          onPress={() => navigation.navigate('Courses')}
+        >
+          <View style={[styles.actionIcon, { backgroundColor: colors.primary }]}>
+            <Text style={styles.actionIconText}>📚</Text>
           </View>
-        </View>
+          <Text style={styles.actionLabel}>Courses</Text>
+        </TouchableOpacity>
 
-        {/* Upcoming Classes */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: theme.text }]}>Upcoming Classes</Text>
-            <TouchableOpacity>
-              <Text style={styles.seeAllText}>See All</Text>
-            </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.actionButton}
+          onPress={() => navigation.navigate('Schedule')}
+        >
+          <View style={[styles.actionIcon, { backgroundColor: colors.secondary }]}>
+            <Text style={styles.actionIconText}>📅</Text>
           </View>
-          {upcomingClasses.map((course) => (
-            <Card key={course.id} style={styles.courseCard}>
-              <View style={styles.courseHeader}>
-                <View>
-                  <Text style={styles.courseCode}>{course.code}</Text>
-                  <Text style={[styles.courseName, { color: theme.text }]}>
-                    {course.name}
-                  </Text>
-                </View>
-                <Icon name="chevron-right" size={24} color={colors.secondary} />
+          <Text style={styles.actionLabel}>Schedule</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.actionButton}
+          onPress={() => navigation.navigate('Grades')}
+        >
+          <View style={[styles.actionIcon, { backgroundColor: colors.accent }]}>
+            <Text style={styles.actionIconText}>📊</Text>
+          </View>
+          <Text style={styles.actionLabel}>Grades</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.actionButton}
+          onPress={() => navigation.navigate('Announcements')}
+        >
+          <View style={[styles.actionIcon, { backgroundColor: '#10B981' }]}>
+            <Text style={styles.actionIconText}>📢</Text>
+          </View>
+          <Text style={styles.actionLabel}>News</Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Upcoming Classes */}
+      <Text style={styles.sectionTitle}>My Courses</Text>
+      {myCourses.length > 0 ? (
+        myCourses.slice(0, 3).map((course) => (
+          <View key={course.id} style={styles.courseCard}>
+            <View style={styles.courseHeader}>
+              <Text style={styles.courseCode}>{course.code}</Text>
+              <View style={[styles.statusBadge, styles.statusEnrolled]}>
+                <Text style={styles.statusText}>Enrolled</Text>
               </View>
-              <View style={styles.courseDetails}>
-                <View style={styles.courseDetailItem}>
-                  <Icon name="clock-outline" size={16} color={colors.gray} />
-                  <Text style={[styles.courseDetailText, { color: theme.textSecondary }]}>
-                    {course.time}
-                  </Text>
-                </View>
-                <View style={styles.courseDetailItem}>
-                  <Icon name="map-marker" size={16} color={colors.gray} />
-                  <Text style={[styles.courseDetailText, { color: theme.textSecondary }]}>
-                    {course.location}
-                  </Text>
-                </View>
-              </View>
-              <Text style={[styles.instructorText, { color: theme.textSecondary }]}>
-                {course.instructor}
-              </Text>
-            </Card>
-          ))}
-        </View>
-
-        {/* Announcements */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: theme.text }]}>Announcements</Text>
-            <TouchableOpacity>
-              <Text style={styles.seeAllText}>See All</Text>
-            </TouchableOpacity>
+            </View>
+            <Text style={styles.courseName}>{course.name}</Text>
+            <Text style={styles.courseInfo}>{course.instructor_name}</Text>
+            <Text style={styles.courseInfo}>{course.schedule} • {course.location}</Text>
           </View>
-          {announcements.map((announcement) => {
-            const announcementStyle = getAnnouncementColor(announcement.category);
-            return (
-              <Card
-                key={announcement.id}
-                style={[
-                  styles.announcementCard,
-                  { backgroundColor: announcementStyle.bg, borderColor: announcementStyle.border },
-                ]}
-              >
-                <View style={styles.announcementHeader}>
-                  <View style={styles.announcementBadge}>
-                    <Text style={[styles.badgeText, { color: announcementStyle.text }]}>
-                      {announcement.category.toUpperCase()}
-                    </Text>
-                  </View>
-                  {!announcement.isRead && (
-                    <View style={styles.unreadDot} />
-                  )}
-                </View>
-                <Text style={[styles.announcementTitle, { color: announcementStyle.text }]}>
-                  {announcement.title}
-                </Text>
-                <Text style={[styles.announcementMessage, { color: announcementStyle.text }]}>
-                  {announcement.message}
-                </Text>
-                <Text style={[styles.announcementTime, { color: announcementStyle.text }]}>
-                  {announcement.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                </Text>
-              </Card>
-            );
-          })}
+        ))
+      ) : (
+        <View style={styles.emptyState}>
+          <Text style={styles.emptyText}>No courses enrolled yet</Text>
+          <TouchableOpacity
+            style={styles.browseButton}
+            onPress={() => navigation.navigate('Courses')}
+          >
+            <Text style={styles.browseButtonText}>Browse Courses</Text>
+          </TouchableOpacity>
         </View>
+      )}
 
-        {/* Bottom Spacing */}
-        <View style={{ height: 80 }} />
-      </ScrollView>
-
-      {/* Floating Action Button */}
-      <TouchableOpacity style={styles.fab}>
-        <Icon name="plus" size={28} color={colors.white} />
-      </TouchableOpacity>
-    </SafeAreaView>
+      {/* Recent Announcements */}
+      <Text style={styles.sectionTitle}>Recent Announcements</Text>
+      {announcements.length > 0 ? (
+        announcements.map((announcement) => (
+          <View
+            key={announcement.id}
+            style={[
+              styles.announcementCard,
+              announcement.category === 'urgent' && styles.urgentCard,
+            ]}
+          >
+            <View style={styles.announcementHeader}>
+              <Text style={styles.announcementTitle}>{announcement.title}</Text>
+              {announcement.category === 'urgent' && (
+                <View style={styles.urgentBadge}>
+                  <Text style={styles.urgentBadgeText}>URGENT</Text>
+                </View>
+              )}
+            </View>
+            <Text style={styles.announcementContent} numberOfLines={2}>
+              {announcement.content}
+            </Text>
+            <Text style={styles.announcementMeta}>
+              {announcement.author_name} • {new Date(announcement.created_at).toLocaleDateString()}
+            </Text>
+          </View>
+        ))
+      ) : (
+        <View style={styles.emptyState}>
+          <Text style={styles.emptyText}>No announcements</Text>
+        </View>
+      )}
+    </ScrollView>
   );
-};
+}
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: colors.background,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: colors.background,
+  },
+  loadingText: {
+    marginTop: 16,
+    color: colors.textSecondary,
+    fontSize: 16,
   },
   header: {
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 30,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
-  },
-  headerContent: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    padding: 20,
+    paddingTop: 60,
+    backgroundColor: colors.primary,
   },
-  greetingText: {
+  greeting: {
     fontSize: 14,
-    color: colors.white,
-    opacity: 0.9,
+    color: 'rgba(255,255,255,0.8)',
   },
-  userNameText: {
+  userName: {
     fontSize: 24,
     fontWeight: 'bold',
     color: colors.white,
-    marginTop: 4,
-  },
-  programText: {
-    fontSize: 12,
-    color: colors.white,
-    opacity: 0.8,
     marginTop: 4,
   },
   profileButton: {
     padding: 4,
   },
-  scrollView: {
-    flex: 1,
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.accent,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  statsRow: {
+  avatarText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: colors.primary,
+  },
+  statsContainer: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     paddingHorizontal: 20,
-    marginTop: -20,
-    marginBottom: 20,
+    marginTop: -30,
   },
   statCard: {
     flex: 1,
-    marginHorizontal: 4,
+    backgroundColor: colors.white,
+    borderRadius: 16,
     padding: 16,
+    marginHorizontal: 4,
     alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  statCardAccent: {
+    backgroundColor: colors.accent,
   },
   statValue: {
-    fontSize: 24,
+    fontSize: 28,
     fontWeight: 'bold',
     color: colors.primary,
-    marginTop: 8,
   },
   statLabel: {
     fontSize: 12,
-    color: colors.gray,
+    color: colors.textSecondary,
     marginTop: 4,
-    textAlign: 'center',
-  },
-  section: {
-    paddingHorizontal: 20,
-    marginBottom: 24,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
   },
   sectionTitle: {
     fontSize: 18,
     fontWeight: 'bold',
+    color: colors.textPrimary,
+    paddingHorizontal: 20,
+    marginTop: 24,
+    marginBottom: 12,
   },
-  seeAllText: {
-    fontSize: 14,
-    color: colors.secondary,
-    fontWeight: '600',
-  },
-  quickActionsGrid: {
+  quickActions: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
+    justifyContent: 'space-around',
+    paddingHorizontal: 20,
   },
-  quickActionButton: {
-    width: '30%',
+  actionButton: {
     alignItems: 'center',
-    marginBottom: 16,
   },
-  quickActionIcon: {
+  actionIcon: {
     width: 56,
     height: 56,
     borderRadius: 16,
@@ -365,50 +314,76 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 8,
   },
-  quickActionLabel: {
+  actionIconText: {
+    fontSize: 24,
+  },
+  actionLabel: {
     fontSize: 12,
-    fontWeight: '500',
-    textAlign: 'center',
+    color: colors.textSecondary,
   },
   courseCard: {
+    backgroundColor: colors.white,
+    borderRadius: 12,
+    padding: 16,
+    marginHorizontal: 20,
     marginBottom: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 2,
   },
   courseHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 8,
   },
   courseCode: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: colors.secondary,
+    color: colors.primary,
+  },
+  statusBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  statusEnrolled: {
+    backgroundColor: '#D1FAE5',
+  },
+  statusText: {
+    fontSize: 10,
+    color: '#10B981',
+    fontWeight: '600',
   },
   courseName: {
     fontSize: 16,
     fontWeight: '600',
-    marginTop: 4,
+    color: colors.textPrimary,
+    marginBottom: 4,
   },
-  courseDetails: {
-    flexDirection: 'column',
-    gap: 8,
-    marginBottom: 8,
-  },
-  courseDetailItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  courseDetailText: {
-    fontSize: 13,
-  },
-  instructorText: {
+  courseInfo: {
     fontSize: 12,
-    fontStyle: 'italic',
+    color: colors.textSecondary,
   },
   announcementCard: {
+    backgroundColor: colors.white,
+    borderRadius: 12,
+    padding: 16,
+    marginHorizontal: 20,
     marginBottom: 12,
-    borderWidth: 2,
+    borderLeftWidth: 4,
+    borderLeftColor: colors.secondary,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  urgentCard: {
+    backgroundColor: '#FFF7ED',
+    borderLeftColor: colors.accent,
   },
   announcementHeader: {
     flexDirection: 'row',
@@ -416,52 +391,52 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 8,
   },
-  announcementBadge: {
+  announcementTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: colors.textPrimary,
+    flex: 1,
+  },
+  urgentBadge: {
+    backgroundColor: colors.accent,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.5)',
+    borderRadius: 8,
+    marginLeft: 8,
   },
-  badgeText: {
+  urgentBadgeText: {
     fontSize: 10,
     fontWeight: 'bold',
+    color: colors.white,
   },
-  unreadDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.accent,
-  },
-  announcementTitle: {
-    fontSize: 15,
-    fontWeight: 'bold',
-    marginBottom: 4,
-  },
-  announcementMessage: {
-    fontSize: 13,
-    lineHeight: 18,
+  announcementContent: {
+    fontSize: 14,
+    color: colors.textSecondary,
+    lineHeight: 20,
     marginBottom: 8,
   },
-  announcementTime: {
-    fontSize: 11,
-    opacity: 0.7,
+  announcementMeta: {
+    fontSize: 12,
+    color: colors.textSecondary,
   },
-  fab: {
-    position: 'absolute',
-    right: 20,
-    bottom: 20,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.primary,
-    justifyContent: 'center',
+  emptyState: {
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
+    padding: 32,
+  },
+  emptyText: {
+    fontSize: 14,
+    color: colors.textSecondary,
+    marginBottom: 16,
+  },
+  browseButton: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 8,
+  },
+  browseButtonText: {
+    color: colors.white,
+    fontSize: 14,
+    fontWeight: '600',
   },
 });
-
-export default DashboardScreen;

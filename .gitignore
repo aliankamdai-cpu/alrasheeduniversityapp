@@ -1,58 +1,42 @@
 ```
 # Dependencies
 node_modules/
-**/node_modules/
-
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
-venv/
-env/
-ENV/
-.venv/
-.env
-.env.local
-.env.*
+.pnpm-store/
+.yarn/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 
 # Build outputs
 dist/
 build/
-target/
-*.out
-*.exe
-*.dll
-*.so
-*.a
-*.obj
+coverage/
+.nyc_output/
+.eslintcache
 
-# Logs
-*.log
-
-# Temporary files
-*.tmp
-*.swp
-*.swo
-
-# OS generated files
-.DS_Store
-Thumbs.db
+# Environment variables
+.env
+.env.local
+.env.*
+!.env.example
 
 # IDE specific
 .vscode/
 .idea/
 *.swp
 *.swo
+*.tmp
 
-# Coverage
-coverage/
-htmlcov/
-.coverage
+# OS generated
+.DS_Store
+Thumbs.db
 
-# Cache
-.mypy_cache/
-.pytest_cache/
-.gradle/
+# Logs
+*.log
+
+# TypeScript/JavaScript specific
+*.tsbuildinfo
+.next/
+.nuxt/
+public/
 ```
