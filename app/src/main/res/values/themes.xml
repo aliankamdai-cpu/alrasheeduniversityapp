@@ -1,0 +1,12 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base application theme. -->
+    <style name="Base.Theme.AlrasheedUniversityApp" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/primary_navy</item>
+        <item name="colorSecondary">@color/secondary_light_blue</item>
+        <item name="colorTertiary">@color/accent_peach</item>
+        <item name="android:windowBackground">@color/bg_surface</item>
+        <item name="android:statusBarColor">@color/primary_navy</item>
+    </style>
+
+    <style name="Theme.AlrasheedUniversityApp" parent="Base.Theme.AlrasheedUniversityApp" />
+</resources>

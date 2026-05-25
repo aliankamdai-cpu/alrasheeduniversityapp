@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Al-Rasheed University</string>
+    <string name="action_settings">Settings</string>
+
+    <string name="title_home">Home</string>
+    <string name="title_schedule">Schedule</string>
+    <string name="title_grades">Grades</string>
+    <string name="title_profile">Profile</string>
+
+    <string name="welcome_message">Welcome, Al-Rasheed Student!</string>
+    <string name="faculty_it">Faculty of Information Technology</string>
+    <string name="quick_stats">Quick Stats</string>
+    <string name="announcements">Announcements</string>
+    <string name="logout">Logout</string>
+
+    <string name="previous">Previous</string>
+    <string name="lorem_ipsum">Lorem ipsum dolor sit amet, consectetur adipiscing elit.</string>
+</resources>

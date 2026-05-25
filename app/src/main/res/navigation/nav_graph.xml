@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/navigation_home">
+
+    <fragment
+        android:id="@+id/navigation_home"
+        android:name="com.example.alrasheeduniversityapp.FirstFragment"
+        android:label="@string/title_home"
+        tools:layout="@layout/fragment_first" />
+
+    <fragment
+        android:id="@+id/navigation_schedule"
+        android:name="com.example.alrasheeduniversityapp.ScheduleFragment"
+        android:label="@string/title_schedule"
+        tools:layout="@layout/fragment_schedule">
+        <action
+            android:id="@+id/action_navigation_schedule_to_lecturesFragment"
+            app:destination="@id/lecturesFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/lecturesFragment"
+        android:name="com.example.alrasheeduniversityapp.LecturesFragment"
+        android:label="Lectures"
+        tools:layout="@layout/fragment_lectures">
+        <argument
+            android:name="subjectId"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/navigation_grades"
+        android:name="com.example.alrasheeduniversityapp.GradesFragment"
+        android:label="@string/title_grades"
+        tools:layout="@layout/fragment_grades" />
+
+    <fragment
+        android:id="@+id/navigation_profile"
+        android:name="com.example.alrasheeduniversityapp.ProfileFragment"
+        android:label="@string/title_profile"
+        tools:layout="@layout/fragment_profile" />
+
+</navigation>
