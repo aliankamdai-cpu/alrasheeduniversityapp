@@ -1,0 +1,39 @@
+{
+  "name": "al-rasheed-university-app",
+  "version": "1.0.0",
+  "description": "Cross-platform student app for Al Rasheed International Private University for Science & Technology",
+  "private": true,
+  "workspaces": [
+    "mobile-app",
+    "backend",
+    "shared"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:mobile\" \"npm run dev:backend\"",
+    "dev:mobile": "npm run dev --workspace=mobile-app",
+    "dev:backend": "npm run start:dev --workspace=backend",
+    "build": "npm run build --workspaces",
+    "test": "npm run test --workspaces",
+    "lint": "npm run lint --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "setup": "npm install && npm run docker:up"
+  },
+  "keywords": [
+    "university",
+    "education",
+    "mobile-app",
+    "react-native",
+    "edtech"
+  ],
+  "author": "Al Rasheed University Development Team",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
